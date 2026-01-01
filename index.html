@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Conservatory</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Spectral:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --iron: #2a2a28;
+            --iron-light: #3d3d38;
+            --iron-highlight: #4a4a42;
+            --gold-light: #f4e4c1;
+            --gold-bright: #ffd93d;
+            --gold-soft: rgba(255, 217, 61, 0.15);
+            --green-deep: #2d4a2d;
+            --green-moss: #4a6741;
+            --green-fern: #6b8c5a;
+            --green-light: #a8c686;
+            --blue-water: #5a7a8a;
+            --blue-light: #8ab4c4;
+            --metal-dark: #4a4a4a;
+            --metal-light: #7a7a7a;
+            --bg-dark: #1a1a18;
+            --bg-warm: #2d2820;
+        }
+
+        body {
+            font-family: 'Spectral', Georgia, serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Atmosphere */
+        .atmosphere {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 30% 20%, rgba(255, 217, 61, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 40% at 70% 60%, rgba(255, 200, 100, 0.04) 0%, transparent 40%),
+                linear-gradient(180deg, var(--bg-dark) 0%, var(--bg-warm) 100%);
+        }
+
+        /* Start screen */
+        .start-screen {
+            position: fixed;
+            inset: 0;
+            background: rgba(26, 26, 24, 0.97);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            cursor: pointer;
+            transition: opacity 0.8s ease;
+        }
+
+        .start-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .start-title {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-weight: 300;
+            font-size: 3rem;
+            color: var(--gold-light);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            text-shadow: 0 0 40px rgba(255, 217, 61, 0.3);
+        }
+
+        .start-subtitle {
+            font-size: 1rem;
+            color: rgba(244, 228, 193, 0.5);
+            letter-spacing: 0.15em;
+            margin-bottom: 48px;
+        }
+
+        .start-prompt {
+            font-size: 0.85rem;
+            color: rgba(244, 228, 193, 0.4);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            animation: pulse-prompt 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse-prompt {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Main container - now with sidebar layout */
+        .game-container {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1fr 240px;
+            grid-template-rows: auto auto 1fr auto;
+            grid-template-areas:
+                "header header"
+                "stats stats"
+                "main challenges"
+                "inventory inventory";
+            gap: 20px;
+            padding: 24px;
+            width: 100%;
+            max-width: 1000px;
+            min-height: 100vh;
+        }
+
+        .header {
+            grid-area: header;
+            text-align: center;
+        }
+
+        .stats {
+            grid-area: stats;
+            justify-self: center;
+        }
+
+        .main-area {
+            grid-area: main;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .challenges-panel {
+            grid-area: challenges;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-self: start;
+        }
+
+        .challenges-title {
+            font-size: 0.65rem;
+            color: rgba(244, 228, 193, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            margin-bottom: 4px;
+        }
+
+        .inventory {
+            grid-area: inventory;
+        }
+
+        @media (max-width: 800px) {
+            .game-container {
+                grid-template-columns: 1fr;
+                grid-template-areas:
+                    "header"
+                    "stats"
+                    "challenges"
+                    "main"
+                    "inventory";
+            }
+            
+            .challenges-panel {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .challenge-card {
+                max-width: 280px;
+            }
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+        }
+
+        .title {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-weight: 300;
+            font-size: 1.8rem;
+            color: var(--gold-light);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            text-shadow: 0 0 40px rgba(255, 217, 61, 0.3);
+        }
+
+        /* Stats bar */
+        .stats {
+            display: flex;
+            gap: 32px;
+            padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--iron-light);
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+
+        .stat-icon.growth {
+            background: radial-gradient(circle at 50% 50%, var(--green-light) 0%, var(--green-deep) 100%);
+        }
+
+        .stat-icon.light {
+            background: radial-gradient(circle at 50% 50%, var(--gold-bright) 0%, rgba(255, 217, 61, 0.3) 100%);
+        }
+
+        .stat-value {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 1.2rem;
+            color: var(--gold-light);
+        }
+
+        .stat-label {
+            font-size: 0.6rem;
+            color: rgba(244, 228, 193, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .stat-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-per-cycle {
+            font-size: 0.6rem;
+            color: rgba(168, 198, 134, 0.7);
+        }
+
+        /* Challenge cards */
+        .challenge-card {
+            padding: 14px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--iron-light);
+            transition: all 0.3s ease;
+        }
+
+        .challenge-card.completed {
+            background: rgba(168, 198, 134, 0.1);
+            border-color: rgba(168, 198, 134, 0.3);
+        }
+
+        .challenge-card.locked {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .challenge-label {
+            font-size: 0.55rem;
+            color: rgba(244, 228, 193, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            margin-bottom: 6px;
+        }
+
+        .challenge-text {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 0.95rem;
+            color: var(--gold-light);
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .challenge-progress {
+            font-size: 0.7rem;
+            color: rgba(244, 228, 193, 0.5);
+            margin-bottom: 4px;
+        }
+
+        .challenge-progress-bar {
+            height: 3px;
+            background: var(--iron);
+            margin: 8px 0;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .challenge-progress-fill {
+            height: 100%;
+            background: var(--green-light);
+            transition: width 0.3s ease;
+        }
+
+        .challenge-reward {
+            font-size: 0.65rem;
+            color: rgba(168, 198, 134, 0.7);
+            font-style: italic;
+        }
+
+        .claim-btn {
+            margin-top: 10px;
+            padding: 6px 16px;
+            background: rgba(168, 198, 134, 0.2);
+            border: 1px solid var(--green-light);
+            color: var(--gold-light);
+            font-family: 'Spectral', Georgia, serif;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: none;
+            width: 100%;
+        }
+
+        .challenge-card.completed .claim-btn {
+            display: block;
+        }
+
+        .claim-btn:hover {
+            background: rgba(168, 198, 134, 0.3);
+        }
+
+        /* Grid area */
+        .conservatory {
+            position: relative;
+            padding: 12px;
+        }
+
+        .grid-wrapper {
+            position: relative;
+            background: linear-gradient(180deg, rgba(45, 40, 32, 0.9) 0%, rgba(26, 26, 24, 0.95) 100%);
+            border: 3px solid var(--iron);
+            box-shadow: 
+                inset 0 0 60px rgba(0, 0, 0, 0.5),
+                0 0 40px rgba(0, 0, 0, 0.5);
+            padding: 6px;
+        }
+
+        .grid {
+            display: grid;
+            gap: 4px;
+            position: relative;
+        }
+
+        /* Cells */
+        .cell {
+            width: 72px;
+            height: 72px;
+            position: relative;
+            background: linear-gradient(135deg, rgba(60, 55, 45, 0.4) 0%, rgba(30, 28, 24, 0.6) 100%);
+            border: 2px solid var(--iron);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            overflow: visible;
+        }
+
+        .cell:hover {
+            background: linear-gradient(135deg, rgba(80, 75, 60, 0.5) 0%, rgba(40, 38, 32, 0.7) 100%);
+            border-color: var(--iron-light);
+        }
+
+        .cell.lit {
+            background: linear-gradient(135deg, rgba(100, 90, 60, 0.6) 0%, rgba(60, 55, 40, 0.7) 100%);
+            box-shadow: inset 0 0 20px var(--gold-soft);
+        }
+
+        .cell.drag-over {
+            border-color: var(--green-light);
+            box-shadow: inset 0 0 15px rgba(168, 198, 134, 0.2);
+        }
+
+        /* Items in cells */
+        .cell-item {
+            position: absolute;
+            inset: 6px;
+            border-radius: 2px;
+            cursor: grab;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .cell-item:active {
+            cursor: grabbing;
+        }
+
+        .cell.triggered .cell-item {
+            transform: scale(1.1);
+            filter: brightness(1.3);
+        }
+
+        /* Item visuals */
+        .cell-item.moss {
+            background: 
+                radial-gradient(ellipse 80% 60% at 50% 70%, var(--green-moss) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 30% 60%, var(--green-deep) 0%, transparent 60%);
+            border-radius: 40% 50% 45% 55% / 50% 45% 55% 50%;
+        }
+
+        .cell-item.fern {
+            background: conic-gradient(from 180deg at 50% 90%, 
+                transparent 0deg, var(--green-fern) 15deg, transparent 30deg,
+                var(--green-light) 50deg, transparent 70deg,
+                var(--green-fern) 90deg, transparent 110deg,
+                var(--green-light) 130deg, transparent 150deg,
+                var(--green-fern) 170deg, transparent 180deg);
+            mask: radial-gradient(ellipse 100% 80% at 50% 100%, black 0%, transparent 70%);
+            -webkit-mask: radial-gradient(ellipse 100% 80% at 50% 100%, black 0%, transparent 70%);
+        }
+
+        .cell-item.drip {
+            background: radial-gradient(ellipse 40% 60% at 50% 40%, 
+                var(--blue-light) 0%, 
+                var(--blue-water) 50%, 
+                transparent 70%);
+        }
+
+        .cell-item.drip::after {
+            content: '';
+            position: absolute;
+            bottom: 10%;
+            left: 50%;
+            width: 10px;
+            height: 14px;
+            background: radial-gradient(ellipse at 50% 30%, 
+                rgba(180, 220, 240, 0.9) 0%, 
+                var(--blue-water) 70%, 
+                transparent 100%);
+            border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+            transform: translateX(-50%);
+        }
+
+        .cell-item.rivet {
+            background: transparent;
+        }
+
+        .cell-item.rivet::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            background: radial-gradient(circle at 40% 40%, 
+                var(--metal-light) 0%, 
+                var(--metal-dark) 60%, 
+                var(--iron) 100%);
+            border-radius: 50%;
+            box-shadow: 
+                inset -2px -2px 4px rgba(0,0,0,0.5),
+                inset 2px 2px 4px rgba(255,255,255,0.1),
+                0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .cell-item.chime {
+            background: transparent;
+        }
+
+        .cell-item.chime::before {
+            content: '';
+            position: absolute;
+            top: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 70%;
+            background: linear-gradient(90deg, 
+                var(--iron) 0%, 
+                #9a9a8a 30%, 
+                #b0b0a0 50%, 
+                #9a9a8a 70%, 
+                var(--iron) 100%);
+            border-radius: 2px;
+            box-shadow: 2px 0 4px rgba(0,0,0,0.3);
+        }
+
+        .cell-item.chime::after {
+            content: '';
+            position: absolute;
+            top: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 8px;
+            background: var(--iron-light);
+            border-radius: 2px 2px 0 0;
+        }
+
+        /* Yield popup */
+        .yield-popup {
+            position: absolute;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            pointer-events: none;
+            z-index: 20;
+            animation: float-up 0.8s ease-out forwards;
+        }
+
+        .yield-popup.growth { color: var(--green-light); }
+        .yield-popup.light { color: var(--gold-bright); }
+        .yield-popup.bonus { color: #8ac; }
+
+        @keyframes float-up {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-25px); }
+        }
+
+        /* Sunbeam */
+        .sunbeam {
+            position: absolute;
+            top: -8px;
+            bottom: -8px;
+            width: 72px;
+            pointer-events: none;
+            z-index: 5;
+            transition: left 0.1s linear;
+        }
+
+        .sunbeam::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, 
+                transparent 0%,
+                rgba(255, 217, 61, 0.06) 20%,
+                rgba(255, 217, 61, 0.1) 50%,
+                rgba(255, 217, 61, 0.06) 80%,
+                transparent 100%);
+            filter: blur(4px);
+        }
+
+        /* Inventory panel */
+        .inventory {
+            width: 100%;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--iron-light);
+        }
+
+        .inventory-title {
+            font-size: 0.65rem;
+            color: rgba(244, 228, 193, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .inventory-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .inventory-slot {
+            width: 56px;
+            height: 56px;
+            background: rgba(42, 42, 40, 0.6);
+            border: 1px solid var(--iron);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .inventory-slot:hover {
+            border-color: var(--iron-light);
+            background: rgba(60, 60, 55, 0.6);
+        }
+
+        .inventory-slot.empty {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        .inventory-slot.depleted {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        .inventory-slot.depleted .slot-item {
+            filter: grayscale(0.5);
+        }
+
+        .inventory-slot .slot-item {
+            width: 40px;
+            height: 40px;
+            position: relative;
+        }
+
+        .inventory-slot .slot-item.moss {
+            background: 
+                radial-gradient(ellipse 80% 60% at 50% 70%, var(--green-moss) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 30% 60%, var(--green-deep) 0%, transparent 60%);
+            border-radius: 40% 50% 45% 55% / 50% 45% 55% 50%;
+        }
+
+        .inventory-slot .slot-item.fern {
+            background: conic-gradient(from 180deg at 50% 90%, 
+                transparent 0deg, var(--green-fern) 15deg, transparent 30deg,
+                var(--green-light) 50deg, transparent 70deg,
+                var(--green-fern) 90deg, transparent 110deg);
+            mask: radial-gradient(ellipse 100% 80% at 50% 100%, black 0%, transparent 70%);
+            -webkit-mask: radial-gradient(ellipse 100% 80% at 50% 100%, black 0%, transparent 70%);
+        }
+
+        .inventory-slot .slot-item.drip {
+            background: radial-gradient(ellipse 50% 70% at 50% 40%, 
+                var(--blue-light) 0%, 
+                var(--blue-water) 60%, 
+                transparent 80%);
+        }
+
+        .inventory-slot .slot-item.rivet {
+            background: radial-gradient(circle at 40% 40%, 
+                var(--metal-light) 0%, 
+                var(--metal-dark) 60%, 
+                var(--iron) 100%);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+        }
+
+        .inventory-slot .slot-item.chime {
+            width: 8px;
+            height: 36px;
+            background: linear-gradient(90deg, 
+                var(--iron) 0%, 
+                #9a9a8a 30%, 
+                #b0b0a0 50%, 
+                #9a9a8a 70%, 
+                var(--iron) 100%);
+            border-radius: 2px;
+        }
+
+        .slot-count {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 0.6rem;
+            color: var(--gold-light);
+            background: rgba(0,0,0,0.6);
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+
+        /* Item tooltip */
+        .tooltip {
+            position: fixed;
+            background: rgba(26, 26, 24, 0.95);
+            border: 1px solid var(--iron-light);
+            padding: 12px 16px;
+            max-width: 250px;
+            z-index: 50;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+
+        .tooltip.visible {
+            opacity: 1;
+        }
+
+        .tooltip-name {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 1rem;
+            color: var(--gold-light);
+            margin-bottom: 4px;
+        }
+
+        .tooltip-family {
+            font-size: 0.6rem;
+            color: rgba(244, 228, 193, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+        }
+
+        .tooltip-desc {
+            font-size: 0.75rem;
+            color: rgba(244, 228, 193, 0.7);
+            line-height: 1.4;
+        }
+
+        /* Drag ghost */
+        .drag-ghost {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            pointer-events: none;
+            z-index: 100;
+            opacity: 0.8;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Info panel */
+        .info {
+            font-size: 0.7rem;
+            color: rgba(244, 228, 193, 0.3);
+            text-align: center;
+            max-width: 500px;
+            line-height: 1.5;
+        }
+
+        /* Tempo control */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .tempo-label {
+            font-size: 0.65rem;
+            color: rgba(244, 228, 193, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .tempo-slider {
+            width: 80px;
+            -webkit-appearance: none;
+            background: var(--iron);
+            height: 3px;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+
+        .tempo-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: var(--gold-light);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="atmosphere"></div>
+
+    <div class="start-screen" id="startScreen">
+        <h1 class="start-title">The Conservatory</h1>
+        <p class="start-subtitle">A quiet place to grow</p>
+        <p class="start-prompt">Click anywhere to begin</p>
+    </div>
+
+    <div class="game-container">
+        <header class="header">
+            <h1 class="title">The Conservatory</h1>
+        </header>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-info">
+                    <span class="stat-value" id="cycle-income">0</span>
+                    <span class="stat-label">Last Cycle</span>
+                </div>
+            </div>
+            <div class="stat">
+                <div class="stat-info">
+                    <span class="stat-value" id="best-income">0</span>
+                    <span class="stat-label">Best Cycle</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-area">
+            <div class="conservatory">
+                <div class="grid-wrapper">
+                    <div class="grid" id="grid">
+                        <div class="sunbeam" id="sunbeam"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <span class="tempo-label">Tempo</span>
+                <input type="range" class="tempo-slider" id="tempoSlider" min="350" max="700" value="500">
+            </div>
+
+            <p class="info">
+                Each item has unique behaviours. Hover for details. Drag to place or rearrange.
+            </p>
+        </div>
+
+        <div class="challenges-panel">
+            <div class="challenges-title">Challenges</div>
+            <div id="challengesContainer"></div>
+        </div>
+
+        <div class="inventory" id="inventory">
+            <div class="inventory-title">Your Items — Drag to place, drag back to remove</div>
+            <div class="inventory-grid" id="inventoryGrid"></div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip">
+        <div class="tooltip-name"></div>
+        <div class="tooltip-family"></div>
+        <div class="tooltip-desc"></div>
+    </div>
+
+    <script>
+        // =====================
+        // AUDIO ENGINE
+        // =====================
+        
+        let audioCtx = null;
+        let masterGain = null;
+        let reverbNode = null;
+
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.5;
+            masterGain.connect(audioCtx.destination);
+
+            reverbNode = audioCtx.createConvolver();
+            reverbNode.buffer = createReverbImpulse(2, 2.5);
+            const reverbGain = audioCtx.createGain();
+            reverbGain.gain.value = 0.25;
+            reverbNode.connect(reverbGain);
+            reverbGain.connect(masterGain);
+
+            startAmbient();
+        }
+
+        function createReverbImpulse(duration, decay) {
+            const sampleRate = audioCtx.sampleRate;
+            const length = sampleRate * duration;
+            const impulse = audioCtx.createBuffer(2, length, sampleRate);
+            for (let ch = 0; ch < 2; ch++) {
+                const data = impulse.getChannelData(ch);
+                for (let i = 0; i < length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                }
+            }
+            return impulse;
+        }
+
+        function startAmbient() {
+            // Soft texture
+            const noise = audioCtx.createBufferSource();
+            const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+            noise.buffer = buf;
+            noise.loop = true;
+
+            const filt = audioCtx.createBiquadFilter();
+            filt.type = 'bandpass';
+            filt.frequency.value = 350;
+            filt.Q.value = 0.4;
+
+            const gain = audioCtx.createGain();
+            gain.gain.value = 0.02;
+
+            noise.connect(filt);
+            filt.connect(gain);
+            gain.connect(masterGain);
+            noise.start();
+
+            // Sparse drops
+            function drop() {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                const p = 1000 + Math.random() * 500;
+                osc.frequency.setValueAtTime(p, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(p * 0.5, audioCtx.currentTime + 0.12);
+                const g = audioCtx.createGain();
+                g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+                osc.connect(g);
+                g.connect(reverbNode);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+                setTimeout(drop, 700 + Math.random() * 1800);
+            }
+            setTimeout(drop, 500);
+            setTimeout(drop, 1200);
+
+            // Low drone
+            const drone = audioCtx.createOscillator();
+            drone.type = 'sine';
+            drone.frequency.value = 55;
+            const dg = audioCtx.createGain();
+            dg.gain.value = 0.035;
+            const df = audioCtx.createBiquadFilter();
+            df.type = 'lowpass';
+            df.frequency.value = 100;
+            drone.connect(df);
+            df.connect(dg);
+            dg.connect(masterGain);
+            drone.start();
+        }
+
+        const sounds = {
+            moss: (v) => {
+                const noise = audioCtx.createBufferSource();
+                const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.18, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.04));
+                }
+                noise.buffer = buf;
+                const filt = audioCtx.createBiquadFilter();
+                filt.type = 'lowpass';
+                filt.frequency.value = 100 + v * 40;
+                const gain = audioCtx.createGain();
+                gain.gain.value = 0.6;
+                noise.connect(filt);
+                filt.connect(gain);
+                gain.connect(masterGain);
+                gain.connect(reverbNode);
+                noise.start();
+            },
+            fern: (v) => {
+                const noise = audioCtx.createBufferSource();
+                const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.22, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    const env = Math.sin(Math.PI * i / data.length);
+                    data[i] = (Math.random() * 2 - 1) * env * 0.4;
+                }
+                noise.buffer = buf;
+                const filt = audioCtx.createBiquadFilter();
+                filt.type = 'bandpass';
+                filt.frequency.value = 2200 + v * 500;
+                filt.Q.value = 1.2;
+                const gain = audioCtx.createGain();
+                gain.gain.value = 0.35;
+                noise.connect(filt);
+                filt.connect(gain);
+                gain.connect(masterGain);
+                gain.connect(reverbNode);
+                noise.start();
+            },
+            drip: (v) => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                const p = 500 + v * 300;
+                osc.frequency.setValueAtTime(p, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(p * 0.35, audioCtx.currentTime + 0.14);
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.45, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(masterGain);
+                gain.connect(reverbNode);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            },
+            rivet: (v) => {
+                const noise = audioCtx.createBufferSource();
+                const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.06, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.01));
+                }
+                noise.buffer = buf;
+                const filt = audioCtx.createBiquadFilter();
+                filt.type = 'bandpass';
+                filt.frequency.value = 2200 + v * 1200;
+                filt.Q.value = 10;
+                const gain = audioCtx.createGain();
+                gain.gain.value = 0.45;
+                noise.connect(filt);
+                filt.connect(gain);
+                gain.connect(masterGain);
+                gain.connect(reverbNode);
+                noise.start();
+            },
+            chime: (v) => {
+                const fund = 220 + v * 80;
+                [1, 2, 4.5].forEach((h, i) => {
+                    const osc = audioCtx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.value = fund * h;
+                    const gain = audioCtx.createGain();
+                    // Softer attack, longer decay
+                    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.18 / (i + 1), audioCtx.currentTime + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2.5);
+                    osc.connect(gain);
+                    gain.connect(masterGain);
+                    gain.connect(reverbNode);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 2.5);
+                });
+            }
+        };
+
+        // =====================
+        // ITEM DEFINITIONS
+        // =====================
+
+        const ITEMS = {
+            moss: {
+                name: 'Moss',
+                family: 'Organic',
+                desc: 'Generates 3–5 Growth. Reliable and steady.',
+                baseYield: [3, 5],
+                calcYield: (row, col, grid, rows, cols) => {
+                    const base = 3 + Math.floor(Math.random() * 3);
+                    return { growth: base, light: 0, bonusText: null };
+                }
+            },
+            fern: {
+                name: 'Fern',
+                family: 'Organic',
+                desc: 'Generates 2–4 Growth, plus 2 for each adjacent Moss.',
+                baseYield: [2, 6],
+                calcYield: (row, col, grid, rows, cols) => {
+                    let base = 2 + Math.floor(Math.random() * 3);
+                    let bonus = 0;
+                    // Check adjacent cells for moss
+                    const adjacent = [
+                        [row - 1, col], [row + 1, col],
+                        [row, col - 1], [row, col + 1]
+                    ];
+                    for (const [r, c] of adjacent) {
+                        if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                            if (grid[r][c] === 'moss') bonus += 2;
+                        }
+                    }
+                    return { 
+                        growth: base + bonus, 
+                        light: 0, 
+                        bonusText: bonus > 0 ? `+${bonus} moss` : null 
+                    };
+                }
+            },
+            drip: {
+                name: 'Drip Valve',
+                family: 'Aquatic',
+                desc: 'Generates 1–2 Growth, but doubles the yield of the cell below.',
+                baseYield: [1, 2],
+                calcYield: (row, col, grid, rows, cols) => {
+                    const base = 1 + Math.floor(Math.random() * 2);
+                    return { growth: base, light: 0, bonusText: null };
+                },
+                modifyBelow: true
+            },
+            rivet: {
+                name: 'Rivet',
+                family: 'Metallic',
+                desc: 'Generates 8–10 Growth, but disables income from all 8 surrounding cells.',
+                baseYield: [8, 10],
+                calcYield: (row, col, grid, rows, cols) => {
+                    const base = 8 + Math.floor(Math.random() * 3);
+                    return { growth: base, light: 0, bonusText: null };
+                },
+                disablesAdjacent: true
+            },
+            chime: {
+                name: 'Chime',
+                family: 'Metallic',
+                desc: 'Generates Growth based on contiguous empty cells to its right.',
+                baseYield: [0, 21],
+                calcYield: (row, col, grid, rows, cols) => {
+                    let empty = 0;
+                    for (let c = col + 1; c < cols; c++) {
+                        if (!grid[row][c]) {
+                            empty++;
+                        } else {
+                            break; // Stop at first item
+                        }
+                    }
+                    
+                    // Reverse Fibonacci-esque: 8, 5, 3, 2, 1, 1, 1...
+                    const values = [8, 5, 3, 2, 1, 1, 1, 1];
+                    let growth = 0;
+                    for (let i = 0; i < empty; i++) {
+                        growth += values[Math.min(i, values.length - 1)];
+                    }
+                    
+                    // Add small random variation to first cell value
+                    if (empty > 0) {
+                        growth += Math.floor(Math.random() * 3) - 1; // -1 to +1
+                    }
+                    
+                    return { 
+                        growth: Math.max(0, growth), 
+                        light: 0, 
+                        bonusText: empty > 0 ? `${empty} empty→` : null 
+                    };
+                }
+            }
+        };
+
+        // =====================
+        // CHALLENGES
+        // =====================
+
+        const CHALLENGES = [
+            {
+                id: 'place_moss',
+                text: 'Place your Moss',
+                prereqs: [],
+                check: (state) => {
+                    const placed = countPlaced(state.grid, 'moss');
+                    return { 
+                        done: placed >= 1,
+                        progress: `${placed} / 1 placed`,
+                        current: placed,
+                        target: 1
+                    };
+                },
+                checkComplete: (state) => countPlaced(state.grid, 'moss') >= 1,
+                reward: { moss: 2 },
+                rewardText: '+2 Moss'
+            },
+            {
+                id: 'earn_13_growth',
+                text: 'Earn 13 Growth in one cycle',
+                prereqs: ['place_moss'],
+                check: (state) => ({
+                    done: state.bestCycleIncome >= 13,
+                    progress: `Best: ${state.bestCycleIncome} / 13`,
+                    current: state.bestCycleIncome,
+                    target: 13
+                }),
+                checkComplete: (state) => state.bestCycleIncome >= 13,
+                reward: { gridExpand: '2x4', fern: 2 },
+                rewardText: 'Second row + 2 Fern'
+            },
+            {
+                id: 'fern_bonus',
+                text: 'Earn 9+ Growth from a single Fern',
+                prereqs: ['earn_13_growth'],
+                check: (state) => {
+                    const achieved = state.maxSingleFernYield >= 9;
+                    return { 
+                        done: achieved, 
+                        progress: achieved ? 'Complete!' : `Best Fern: ${state.maxSingleFernYield || 0} / 9`,
+                        current: state.maxSingleFernYield || 0,
+                        target: 9
+                    };
+                },
+                checkComplete: (state) => (state.maxSingleFernYield || 0) >= 9,
+                reward: { drip: 2 },
+                rewardText: 'Unlock Drip ×2',
+                instant: true
+            },
+            {
+                id: 'drip_boost',
+                text: 'Boost an item to 12+ Growth with Drip',
+                prereqs: ['fern_bonus'],
+                check: (state) => {
+                    const achieved = (state.maxDripBoostedYield || 0) >= 12;
+                    return { 
+                        done: achieved, 
+                        progress: achieved ? 'Complete!' : `Best boosted: ${state.maxDripBoostedYield || 0} / 12`,
+                        current: state.maxDripBoostedYield || 0,
+                        target: 12
+                    };
+                },
+                checkComplete: (state) => (state.maxDripBoostedYield || 0) >= 12,
+                reward: { gridExpand: '2x8' },
+                rewardText: 'Expand to 8 columns',
+                instant: true
+            },
+            {
+                id: 'earn_80_growth',
+                text: 'Earn 80 Growth in one cycle',
+                prereqs: ['drip_boost'],
+                check: (state) => ({
+                    done: state.bestCycleIncome >= 80,
+                    progress: `Best: ${state.bestCycleIncome} / 80`,
+                    current: state.bestCycleIncome,
+                    target: 80
+                }),
+                checkComplete: (state) => state.bestCycleIncome >= 80,
+                reward: { rivet: 2 },
+                rewardText: 'Unlock Rivet ×2'
+            },
+            {
+                id: 'rivet_suppress',
+                text: 'Earn at most 40 Growth with no empty cells',
+                prereqs: ['earn_80_growth'],
+                check: (state) => {
+                    // Count empty cells
+                    let empty = 0;
+                    for (let r = 0; r < state.rows; r++) {
+                        for (let c = 0; c < state.cols; c++) {
+                            if (!state.grid[r][c]) empty++;
+                        }
+                    }
+                    
+                    if (empty > 0) {
+                        return { 
+                            done: false, 
+                            progress: `${empty} empty cells (need 0)`,
+                            current: 0,
+                            target: 1
+                        };
+                    }
+                    
+                    const achieved = state.lastCycleIncome <= 40 && state.lastCycleIncome > 0;
+                    return { 
+                        done: achieved, 
+                        progress: achieved ? 'Complete!' : `Last cycle: ${state.lastCycleIncome} (need ≤40)`,
+                        current: achieved ? 1 : 0,
+                        target: 1
+                    };
+                },
+                checkComplete: (state) => {
+                    let empty = 0;
+                    for (let r = 0; r < state.rows; r++) {
+                        for (let c = 0; c < state.cols; c++) {
+                            if (!state.grid[r][c]) empty++;
+                        }
+                    }
+                    return empty == 0 && state.lastCycleIncome <= 40 && state.lastCycleIncome > 0;
+                },
+                reward: { chime: 2 },
+                rewardText: 'Unlock Chime ×2'
+            },
+            {
+                id: 'earn_95_growth',
+                text: 'Earn 95 Growth in one cycle',
+                prereqs: ['rivet_suppress'],
+                check: (state) => ({
+                    done: state.bestCycleIncome >= 95,
+                    progress: `Best: ${state.bestCycleIncome} / 95`,
+                    current: state.bestCycleIncome,
+                    target: 95
+                }),
+                checkComplete: (state) => state.bestCycleIncome >= 95,
+                reward: { moss: 2, fern: 4, drip: 4, chime: 6, rivet: 6 },
+                rewardText: 'You win!'
+            }
+        ];
+
+        function countPlaced(grid, itemType) {
+            let count = 0;
+            for (let r = 0; r < grid.length; r++) {
+                for (let c = 0; c < grid[r].length; c++) {
+                    if (grid[r][c] === itemType) count++;
+                }
+            }
+            return count;
+        }
+
+        // =====================
+        // GAME STATE
+        // =====================
+
+        let state = {
+            lastCycleIncome: 0,
+            bestCycleIncome: 0,
+            maxSingleFernYield: 0,
+            maxDripBoostedYield: 0,
+            maxRivetDisables: 0,
+            rows: 1,
+            cols: 4,
+            grid: [[null, null, null, null]],
+            triggeredThisCycle: [[false, false, false, false]],
+            inventory: { moss: 1 },
+            completedChallenges: [],
+            claimedChallenges: [],
+            currentCol: 0,
+            tempo: 500,
+            running: false
+        };
+
+        // =====================
+        // RENDERING
+        // =====================
+
+        const gridEl = document.getElementById('grid');
+        const sunbeamEl = document.getElementById('sunbeam');
+        const inventoryGridEl = document.getElementById('inventoryGrid');
+        const tooltipEl = document.getElementById('tooltip');
+
+        function renderGrid() {
+            gridEl.querySelectorAll('.cell').forEach(c => c.remove());
+            gridEl.style.gridTemplateColumns = `repeat(${state.cols}, 72px)`;
+            gridEl.style.gridTemplateRows = `repeat(${state.rows}, 72px)`;
+
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+
+                    if (state.grid[r][c]) {
+                        const item = document.createElement('div');
+                        item.className = `cell-item ${state.grid[r][c]}`;
+                        item.draggable = true;
+                        item.dataset.itemType = state.grid[r][c];
+                        item.dataset.fromGrid = 'true';
+                        item.dataset.row = r;
+                        item.dataset.col = c;
+                        cell.appendChild(item);
+
+                        item.addEventListener('dragstart', handleDragStart);
+                        item.addEventListener('dragend', handleDragEnd);
+                        item.addEventListener('mouseenter', (e) => showTooltip(e, state.grid[r][c], { row: r, col: c }));
+                        item.addEventListener('mouseleave', hideTooltip);
+                        
+                        // Allow dropping onto items (for swapping)
+                        item.addEventListener('dragover', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            cell.classList.add('drag-over');
+                        });
+                        item.addEventListener('dragleave', (e) => {
+                            e.stopPropagation();
+                            cell.classList.remove('drag-over');
+                        });
+                        item.addEventListener('drop', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            cell.classList.remove('drag-over');
+                            
+                            // Don't drop on self
+                            if (dragSource && dragSource.type === 'grid' && 
+                                dragSource.row === r && dragSource.col === c) {
+                                return;
+                            }
+                            
+                            const existingItem = state.grid[r][c];
+                            
+                            if (dragSource && dragSource.type === 'grid') {
+                                // Swap two grid items
+                                const sourceItem = state.grid[dragSource.row][dragSource.col];
+                                state.grid[r][c] = sourceItem;
+                                state.grid[dragSource.row][dragSource.col] = existingItem;
+                            } else if (dragSource === 'inventory') {
+                                // Swap inventory item with grid item
+                                state.inventory[draggedItem]--;
+                                state.grid[r][c] = draggedItem;
+                                state.inventory[existingItem] = (state.inventory[existingItem] || 0) + 1;
+                            }
+                            
+                            renderGrid();
+                            renderInventory();
+                            renderChallenges();
+                        });
+                    }
+
+                    cell.addEventListener('dragover', handleDragOver);
+                    cell.addEventListener('dragleave', handleDragLeave);
+                    cell.addEventListener('drop', handleDrop);
+
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function renderInventory() {
+            inventoryGridEl.innerHTML = '';
+
+            const itemTypes = ['moss', 'fern', 'drip', 'rivet', 'chime'];
+            
+            for (const type of itemTypes) {
+                const inInventory = state.inventory[type] || 0;
+                const placed = countPlaced(state.grid, type);
+                const total = inInventory + placed;
+                
+                // Only show if we've ever had this item
+                if (total <= 0) continue;
+
+                const slot = document.createElement('div');
+                slot.className = 'inventory-slot';
+                slot.dataset.itemType = type;
+                
+                if (inInventory <= 0) {
+                    slot.classList.add('depleted');
+                }
+
+                const item = document.createElement('div');
+                item.className = `slot-item ${type}`;
+                slot.appendChild(item);
+
+                const count = document.createElement('div');
+                count.className = 'slot-count';
+                count.textContent = `${inInventory}/${total}`;
+                slot.appendChild(count);
+                
+                if (inInventory > 0) {
+                    slot.draggable = true;
+                    slot.addEventListener('dragstart', handleInventoryDragStart);
+                    slot.addEventListener('dragend', handleDragEnd);
+                }
+                
+                slot.addEventListener('mouseenter', (e) => showTooltip(e, type));
+                slot.addEventListener('mouseleave', hideTooltip);
+
+                inventoryGridEl.appendChild(slot);
+            }
+        }
+
+        function renderChallenges() {
+            const container = document.getElementById('challengesContainer');
+            container.innerHTML = '';
+
+            // Find active challenges (prereqs met, not claimed)
+            const activeChallenges = CHALLENGES.filter(ch => {
+                if (state.claimedChallenges.includes(ch.id)) return false;
+                const prereqsMet = ch.prereqs.every(p => state.claimedChallenges.includes(p));
+                return prereqsMet;
+            });
+
+            // Show up to 4 active challenges
+            const visibleChallenges = activeChallenges.slice(0, 4);
+
+            for (const challenge of visibleChallenges) {
+                const result = challenge.check(state);
+                const isComplete = result.done;
+
+                // Track completion
+                if (isComplete && !state.completedChallenges.includes(challenge.id)) {
+                    state.completedChallenges.push(challenge.id);
+                }
+
+                const card = document.createElement('div');
+                card.className = 'challenge-card';
+                if (isComplete) card.classList.add('completed');
+
+                const progressPct = result.target > 0 ? Math.min(100, (result.current / result.target) * 100) : 0;
+
+                card.innerHTML = `
+                    <div class="challenge-label">Challenge</div>
+                    <div class="challenge-text">${challenge.text}</div>
+                    <div class="challenge-progress">${result.progress}</div>
+                    <div class="challenge-progress-bar">
+                        <div class="challenge-progress-fill" style="width: ${progressPct}%"></div>
+                    </div>
+                    <div class="challenge-reward">Reward: ${challenge.rewardText}</div>
+                    <button class="claim-btn" data-challenge-id="${challenge.id}">Claim</button>
+                `;
+
+                container.appendChild(card);
+            }
+
+            // Add click handlers for claim buttons
+            container.querySelectorAll('.claim-btn').forEach(btn => {
+                btn.addEventListener('click', () => claimChallenge(btn.dataset.challengeId));
+            });
+        }
+
+        function claimChallenge(challengeId) {
+            const challenge = CHALLENGES.find(c => c.id === challengeId);
+            if (!challenge) return;
+            if (!state.completedChallenges.includes(challengeId)) return;
+            if (state.claimedChallenges.includes(challengeId)) return;
+
+            const reward = challenge.reward;
+
+            // Apply rewards
+            if (reward.moss) state.inventory.moss = (state.inventory.moss || 0) + reward.moss;
+            if (reward.fern) state.inventory.fern = (state.inventory.fern || 0) + reward.fern;
+            if (reward.drip) state.inventory.drip = (state.inventory.drip || 0) + reward.drip;
+            if (reward.rivet) state.inventory.rivet = (state.inventory.rivet || 0) + reward.rivet;
+            if (reward.chime) state.inventory.chime = (state.inventory.chime || 0) + reward.chime;
+
+            if (reward.gridExpand === '2x4') {
+                expandGrid(2, 4, false);
+            } else if (reward.gridExpand === '2x8') {
+                expandGrid(2, 8, true);
+            }
+
+            state.claimedChallenges.push(challengeId);
+
+            renderGrid();
+            renderInventory();
+            renderChallenges();
+        }
+
+        function updateStats() {
+            document.getElementById('cycle-income').textContent = state.lastCycleIncome;
+            document.getElementById('best-income').textContent = state.bestCycleIncome;
+        }
+
+        // =====================
+        // DRAG AND DROP
+        // =====================
+
+        let draggedItem = null;
+        let dragSource = null;
+
+        function handleInventoryDragStart(e) {
+            draggedItem = e.currentTarget.dataset.itemType;
+            dragSource = 'inventory';
+            e.dataTransfer.effectAllowed = 'move';
+            e.currentTarget.style.opacity = '0.5';
+        }
+
+        function handleDragStart(e) {
+            draggedItem = e.target.dataset.itemType;
+            dragSource = {
+                type: 'grid',
+                row: parseInt(e.target.dataset.row),
+                col: parseInt(e.target.dataset.col)
+            };
+            e.dataTransfer.effectAllowed = 'move';
+            e.target.style.opacity = '0.5';
+        }
+
+        function handleDragEnd(e) {
+            e.target.style.opacity = '1';
+            draggedItem = null;
+            dragSource = null;
+            document.querySelectorAll('.cell.drag-over').forEach(c => c.classList.remove('drag-over'));
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+
+            const row = parseInt(e.currentTarget.dataset.row);
+            const col = parseInt(e.currentTarget.dataset.col);
+
+            // Don't drop on self
+            if (dragSource && dragSource.type === 'grid' && 
+                dragSource.row === row && dragSource.col === col) {
+                return;
+            }
+
+            const existingItem = state.grid[row][col];
+
+            if (dragSource && dragSource.type === 'grid') {
+                // Dragging from grid
+                const sourceItem = state.grid[dragSource.row][dragSource.col];
+                if (existingItem) {
+                    // Swap two grid items
+                    state.grid[row][col] = sourceItem;
+                    state.grid[dragSource.row][dragSource.col] = existingItem;
+                } else {
+                    // Move to empty cell
+                    state.grid[dragSource.row][dragSource.col] = null;
+                    state.grid[row][col] = sourceItem;
+                }
+            } else if (dragSource === 'inventory') {
+                // Dragging from inventory
+                if (existingItem) {
+                    // Swap inventory item with grid item
+                    state.inventory[draggedItem]--;
+                    state.grid[row][col] = draggedItem;
+                    state.inventory[existingItem] = (state.inventory[existingItem] || 0) + 1;
+                } else {
+                    // Place in empty cell
+                    state.inventory[draggedItem]--;
+                    state.grid[row][col] = draggedItem;
+                }
+            }
+
+            renderGrid();
+            renderInventory();
+            renderChallenges();
+        }
+
+        // Allow dropping back to inventory
+        inventoryGridEl.addEventListener('dragover', (e) => {
+            if (dragSource && dragSource.type === 'grid') {
+                e.preventDefault();
+            }
+        });
+
+        inventoryGridEl.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (dragSource && dragSource.type === 'grid') {
+                const itemType = state.grid[dragSource.row][dragSource.col];
+                state.grid[dragSource.row][dragSource.col] = null;
+                state.inventory[itemType] = (state.inventory[itemType] || 0) + 1;
+                renderGrid();
+                renderInventory();
+                renderChallenges();
+            }
+        });
+
+        // Allow dropping anywhere outside grid to remove item
+        document.addEventListener('dragover', (e) => {
+            if (dragSource && dragSource.type === 'grid') {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('drop', (e) => {
+            // Only handle if not dropped on grid or inventory (those have their own handlers)
+            if (e.target.closest('.grid') || e.target.closest('.inventory-grid')) {
+                return;
+            }
+            
+            if (dragSource && dragSource.type === 'grid') {
+                e.preventDefault();
+                const itemType = state.grid[dragSource.row][dragSource.col];
+                state.grid[dragSource.row][dragSource.col] = null;
+                state.inventory[itemType] = (state.inventory[itemType] || 0) + 1;
+                renderGrid();
+                renderInventory();
+                renderChallenges();
+            }
+        });
+
+        // =====================
+        // TOOLTIP
+        // =====================
+
+        function showTooltip(e, itemType, gridPosition = null) {
+            const item = ITEMS[itemType];
+            if (!item) return;
+
+            tooltipEl.querySelector('.tooltip-name').textContent = item.name;
+            tooltipEl.querySelector('.tooltip-family').textContent = item.family;
+            
+            // Show contextual description
+            let desc = item.desc;
+            
+            if (itemType === 'chime') {
+                if (gridPosition) {
+                    // On grid - show actual values
+                    const { row, col } = gridPosition;
+                    let empty = 0;
+                    for (let c = col + 1; c < state.cols; c++) {
+                        if (!state.grid[row][c]) {
+                            empty++;
+                        } else {
+                            break;
+                        }
+                    }
+                    
+                    // Calculate expected value (without random variation)
+                    const values = [8, 5, 3, 2, 1, 1, 1, 1];
+                    let expectedGrowth = 0;
+                    for (let i = 0; i < empty; i++) {
+                        expectedGrowth += values[Math.min(i, values.length - 1)];
+                    }
+                    
+                    if (empty > 0) {
+                        desc = `Earns ~${expectedGrowth} Growth from ${empty} empty cell${empty > 1 ? 's' : ''} to the right.`;
+                    } else {
+                        desc = `Earns 0 Growth. No empty cells to the right.`;
+                    }
+                } else {
+                    // In workbench - show base info
+                    desc = 'Earns Growth for each contiguous empty cell to its right (~8 for the first, then 5, 3, 2, 1...).';
+                }
+            }
+            
+            tooltipEl.querySelector('.tooltip-desc').textContent = desc;
+
+            const rect = e.target.getBoundingClientRect();
+            tooltipEl.style.left = `${rect.right + 10}px`;
+            tooltipEl.style.top = `${rect.top}px`;
+            tooltipEl.classList.add('visible');
+        }
+
+        function hideTooltip() {
+            tooltipEl.classList.remove('visible');
+        }
+
+        // =====================
+        // GAME LOOP
+        // =====================
+
+        let lastBeat = 0;
+        let cycleIncome = 0;
+
+        function triggerColumn(col) {
+            const cells = gridEl.querySelectorAll('.cell');
+            
+            cells.forEach(cell => {
+                cell.classList.remove('lit', 'triggered');
+                if (parseInt(cell.dataset.col) === col) {
+                    cell.classList.add('lit');
+                }
+            });
+
+            // Calculate yields for this column
+            for (let r = 0; r < state.rows; r++) {
+                const itemType = state.grid[r][col];
+                if (!itemType) continue;
+                
+                // Skip if this cell already triggered this cycle (prevents exploit)
+                if (state.triggeredThisCycle[r] && state.triggeredThisCycle[r][col]) {
+                    continue;
+                }
+                
+                // Mark as triggered
+                if (!state.triggeredThisCycle[r]) state.triggeredThisCycle[r] = [];
+                state.triggeredThisCycle[r][col] = true;
+
+                const cell = gridEl.querySelector(`.cell[data-row="${r}"][data-col="${col}"]`);
+                cell.classList.add('triggered');
+
+                const item = ITEMS[itemType];
+                let result = item.calcYield(r, col, state.grid, state.rows, state.cols);
+
+                // Check for drip bonus from above
+                let dripBoosted = false;
+                if (r > 0 && state.grid[r - 1][col] === 'drip') {
+                    result.growth *= 2;
+                    result.bonusText = (result.bonusText || '') + ' ×2';
+                    dripBoosted = true;
+                }
+
+                // Check for rivet disabling (income only, not sound)
+                // Rivets disable all 8 surrounding cells, including other rivets
+                let disabled = false;
+                const adjacentOffsets = [
+                    [-1, -1], [-1, 0], [-1, 1],
+                    [0, -1],           [0, 1],
+                    [1, -1],  [1, 0],  [1, 1]
+                ];
+                for (const [dr, dc] of adjacentOffsets) {
+                    const nr = r + dr;
+                    const nc = col + dc;
+                    if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols) {
+                        if (state.grid[nr][nc] === 'rivet') {
+                            disabled = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (disabled) {
+                    result.growth = 0;
+                    result.bonusText = 'disabled';
+                }
+
+                // Track special yields for challenges
+                let challengeUpdated = false;
+                if (!disabled) {
+                    if (itemType === 'fern' && result.growth > state.maxSingleFernYield) {
+                        state.maxSingleFernYield = result.growth;
+                        challengeUpdated = true;
+                    }
+                    if (dripBoosted && result.growth > state.maxDripBoostedYield) {
+                        state.maxDripBoostedYield = result.growth;
+                        challengeUpdated = true;
+                    }
+                }
+
+                // Apply yield
+                if (result.growth > 0) {
+                    cycleIncome += result.growth;
+                    showYieldPopup(cell, result.growth, 'growth', result.bonusText);
+                } else if (disabled && itemType !== 'rivet') {
+                    showYieldPopup(cell, 0, 'growth', 'disabled');
+                }
+
+                // Play sound (even if disabled by rivet)
+                if (sounds[itemType]) {
+                    sounds[itemType](Math.random() * 5);
+                }
+                
+                // Update challenges immediately if a tracked value changed
+                if (challengeUpdated) {
+                    renderChallenges();
+                }
+            }
+
+            // Update sunbeam
+            const cellWidth = 72;
+            const gap = 4;
+            const padding = 6;
+            sunbeamEl.style.left = `${padding + col * (cellWidth + gap)}px`;
+        }
+
+        function showYieldPopup(cell, amount, type, bonus) {
+            const popup = document.createElement('div');
+            popup.className = `yield-popup ${type}`;
+            popup.textContent = `+${amount}${bonus ? ` (${bonus})` : ''}`;
+            
+            const rect = cell.getBoundingClientRect();
+            popup.style.left = `${rect.left + rect.width / 2}px`;
+            popup.style.top = `${rect.top + 10}px`;
+            
+            document.body.appendChild(popup);
+            setTimeout(() => popup.remove(), 800);
+        }
+
+        function completeCycle() {
+            state.lastCycleIncome = cycleIncome;
+            if (cycleIncome > state.bestCycleIncome) {
+                state.bestCycleIncome = cycleIncome;
+            }
+            
+            // Track max items disabled by a single rivet
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    if (state.grid[r][c] === 'rivet') {
+                        let disables = 0;
+                        const adjacentOffsets = [
+                            [-1, -1], [-1, 0], [-1, 1],
+                            [0, -1],           [0, 1],
+                            [1, -1],  [1, 0],  [1, 1]
+                        ];
+                        for (const [dr, dc] of adjacentOffsets) {
+                            const nr = r + dr;
+                            const nc = c + dc;
+                            if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols) {
+                                if (state.grid[nr][nc] && state.grid[nr][nc] !== 'rivet') {
+                                    disables++;
+                                }
+                            }
+                        }
+                        if (disables > state.maxRivetDisables) {
+                            state.maxRivetDisables = disables;
+                        }
+                    }
+                }
+            }
+            
+            cycleIncome = 0;
+            
+            // Reset triggered tracking for next cycle
+            state.triggeredThisCycle = [];
+            for (let r = 0; r < state.rows; r++) {
+                state.triggeredThisCycle[r] = [];
+                for (let c = 0; c < state.cols; c++) {
+                    state.triggeredThisCycle[r][c] = false;
+                }
+            }
+            
+            updateStats();
+            renderChallenges();
+        }
+
+        function gameLoop(timestamp) {
+            if (!state.running) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            if (timestamp - lastBeat >= state.tempo) {
+                triggerColumn(state.currentCol);
+                state.currentCol++;
+                
+                if (state.currentCol >= state.cols) {
+                    state.currentCol = 0;
+                    completeCycle();
+                }
+                
+                lastBeat = timestamp;
+                updateStats();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function expandGrid(newRows, newCols, mirror) {
+            const oldGrid = state.grid;
+            const oldRows = state.rows;
+            const oldCols = state.cols;
+
+            state.rows = newRows;
+            state.cols = newCols;
+            state.grid = [];
+            state.triggeredThisCycle = [];
+
+            for (let r = 0; r < newRows; r++) {
+                state.grid[r] = [];
+                state.triggeredThisCycle[r] = [];
+                for (let c = 0; c < newCols; c++) {
+                    state.grid[r][c] = null;
+                    state.triggeredThisCycle[r][c] = false;
+                }
+            }
+
+            // Copy old content
+            for (let r = 0; r < oldRows; r++) {
+                for (let c = 0; c < oldCols; c++) {
+                    if (oldGrid[r] && oldGrid[r][c]) {
+                        state.grid[r][c] = oldGrid[r][c];
+                    }
+                }
+            }
+
+            // Mirror horizontally if expanding columns
+            // The mirrored items represent the player's new items - they're placed directly
+            if (mirror && newCols > oldCols) {
+                // Mirror placed items
+                for (let r = 0; r < oldRows; r++) {
+                    for (let c = 0; c < oldCols; c++) {
+                        if (oldGrid[r] && oldGrid[r][c]) {
+                            const mirrorCol = oldCols + c;
+                            if (mirrorCol < newCols) {
+                                state.grid[r][mirrorCol] = oldGrid[r][c];
+                            }
+                        }
+                    }
+                }
+                
+                // Double inventory items too
+                for (const itemType in state.inventory) {
+                    if (state.inventory[itemType] > 0) {
+                        state.inventory[itemType] *= 2;
+                    }
+                }
+            }
+        }
+
+        // =====================
+        // INITIALIZATION
+        // =====================
+
+        document.getElementById('tempoSlider').addEventListener('input', (e) => {
+            state.tempo = parseInt(e.target.value);
+        });
+
+        document.getElementById('startScreen').addEventListener('click', () => {
+            initAudio();
+            state.running = true;
+            document.getElementById('startScreen').classList.add('hidden');
+            requestAnimationFrame(gameLoop);
+        });
+
+        // Initial render
+        renderGrid();
+        renderInventory();
+        renderChallenges();
+        updateStats();
+
+    </script>
+</body>
+</html>
